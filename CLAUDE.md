@@ -33,6 +33,8 @@ PPT Master is an AI-driven presentation generation system. Multi-role collaborat
 > Visual self-check: only when the user explicitly requests a per-page visual review on the generated SVGs (e.g., "跑一下视觉自检 / 视觉回看 / 视觉 rubric", "visual review", "check each page visually"), run the standalone [`visual-review`](skills/ppt-master/workflows/visual-review.md) workflow between the executor and post-processing steps. The main pipeline does NOT invoke it automatically; do not infer or recommend it from deck size, model identity, or any other signal — user request is the only trigger.
 >
 > Existing PPTX native enhancement without regeneration: when the user provides a finished `.pptx` and asks to optimize it while keeping existing content / layout / format stable — for example adding speaker notes, narration audio, automatic slide advance, or page transitions — run the standalone [`native-enhance-pptx`](skills/ppt-master/workflows/native-enhance-pptx.md) workflow. This route archives the source PPTX into the project (`projects/` sources are moved; external sources are copied), then patches it directly at the OOXML zip layer and must not enter the SVG generation pipeline.
+>
+> Native narration compatibility: [`native-narration-pptx`](skills/ppt-master/workflows/native-narration-pptx.md) is a legacy routing shim kept for backward compatibility. It redirects all cases to `native-enhance-pptx`. Do not follow its retired workflow steps directly.
 
 ## Execution Requirements
 
@@ -75,6 +77,9 @@ python3 skills/ppt-master/scripts/icon_sync.py <project_path> <lib/name> [<lib/n
 # Step 4 Eight Confirmations — interactive visual page (default auto-launch; chat fallback)
 python3 skills/ppt-master/scripts/confirm_ui/server.py <project_path> --daemon --wait
 
+# PPTX intake enrichment (runs automatically via import-sources for PPTX files)
+python3 skills/ppt-master/scripts/pptx_intake.py <project_path>/sources/<source.pptx> -o <project_path>/analysis
+
 # Image tools and SVG quality check
 python3 skills/ppt-master/scripts/analyze_images.py <project_path>/images
 # Formula rendering — manifest written by Strategist after typography confirmation:
@@ -96,6 +101,9 @@ python3 skills/ppt-master/scripts/native_enhance_pptx.py init <PPTX_file> --name
 python3 skills/ppt-master/scripts/native_enhance_pptx.py validate <project_path>
 python3 skills/ppt-master/scripts/native_enhance_pptx.py apply <project_path>
 
+# Propagate a spec_lock.md color / font_family change across all generated SVGs
+python3 skills/ppt-master/scripts/update_spec.py <project_path>
+
 # Post-processing pipeline: run sequentially, one command at a time
 python3 skills/ppt-master/scripts/total_md_split.py <project_path>
 python3 skills/ppt-master/scripts/finalize_svg.py <project_path>
@@ -110,8 +118,13 @@ python3 skills/ppt-master/scripts/svg_to_pptx.py <project_path>
 - `skills/ppt-master/scripts/` — runnable tool scripts.
 - `skills/ppt-master/scripts/docs/` — topic-focused script docs.
 - `skills/ppt-master/templates/` — layout templates, chart templates, icon library, brand presets.
+  - `templates/brands/` — brand identity presets (color / typography / logo / voice).
+  - `templates/layouts/` — page structure templates (canvas / page types / SVG roster).
+  - `templates/decks/` — full deck templates (identity + structure combined).
+  - `templates/icons/` — icon library; see `templates/icons/README.md`.
 - `skills/ppt-master/workflows/` — standalone workflow files.
 - `docs/` — user-facing documentation (FAQ, installation, technical design, templates guide, audio narration).
+- `docs/zh/` — Chinese translations of all user-facing docs.
 - `docs/rules/` — repo-wide style rules.
 - `examples/` — example projects.
 - `projects/` — user project workspace.
